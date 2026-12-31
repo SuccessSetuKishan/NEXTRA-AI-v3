@@ -1,0 +1,363 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-body: "DM Sans", system-ui, sans-serif;
+  --font-heritage: "Cinzel", Georgia, serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  --color-nextra-bg-dark: #050816;
+  --color-nextra-surface-dark: #0B1530;
+  --color-nextra-blue-dark: #168BFF;
+  --color-nextra-purple-dark: #793CFF;
+  --color-nextra-gold-dark: #D6B36A;
+
+  --color-nextra-bg-light: #FFFFFF;
+  --color-nextra-surface-light: #F3F6FC;
+  --color-nextra-blue-light: #1769D2;
+  --color-nextra-purple-light: #7544D6;
+  --color-nextra-gold-light: #B58B40;
+}
+
+:root {
+  color-scheme: light;
+  --nx-bg: #FFFFFF;
+  --nx-surface: #F3F6FC;
+  --nx-surface-elevated: #FFFFFF;
+  --nx-border: rgba(15, 23, 42, 0.10);
+  --nx-text: #0B1530;
+  --nx-text-muted: #475569;
+  --nx-blue: #1769D2;
+  --nx-purple: #7544D6;
+  --nx-gold: #B58B40;
+}
+
+.dark {
+  color-scheme: dark;
+  --nx-bg: #050816;
+  --nx-surface: #0B1530;
+  --nx-surface-elevated: #0E1B3B;
+  --nx-border: rgba(214, 179, 106, 0.16);
+  --nx-text: #F8FAFC;
+  --nx-text-muted: #94A3B8;
+  --nx-blue: #168BFF;
+  --nx-purple: #793CFF;
+  --nx-gold: #D6B36A;
+}
+
+html {
+  scroll-behavior: smooth;
+  font-family: var(--font-body);
+}
+
+body {
+  background-color: var(--nx-bg);
+  color: var(--nx-text);
+  overflow-x: hidden;
+}
+
+h1, h2, h3, h4, h5 {
+  font-family: var(--font-display);
+}
+
+.font-heritage {
+  font-family: var(--font-heritage);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Smooth glass surfaces honoring light/dark parity */
+.nx-glass {
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+.dark .nx-glass {
+  background: rgba(11, 21, 48, 0.72);
+  border: 1px solid rgba(214, 179, 106, 0.18);
+}
+
+/* Animated gradient text */
+@keyframes nx-gradient-shift {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+.nx-gradient-text {
+  background: linear-gradient(110deg, #1769D2 0%, #7544D6 45%, #B58B40 100%);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: nx-gradient-shift 6s ease-in-out infinite;
+}
+
+.dark .nx-gradient-text {
+  background: linear-gradient(110deg, #4DA6FF 0%, #9E73FF 45%, #E7C983 100%);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: nx-gradient-shift 6s ease-in-out infinite;
+}
+
+/* Infinite marquee for dual-row gallery */
+@keyframes nx-marquee {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+@keyframes nx-marquee-reverse {
+  0% { transform: translateX(-50%); }
+  100% { transform: translateX(0); }
+}
+
+.nx-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: nx-marquee 42s linear infinite;
+  will-change: transform;
+}
+
+.nx-marquee-track-reverse {
+  display: flex;
+  width: max-content;
+  animation: nx-marquee-reverse 46s linear infinite;
+  will-change: transform;
+}
+
+.nx-marquee-wrapper:hover .nx-marquee-track,
+.nx-marquee-wrapper:hover .nx-marquee-track-reverse,
+.nx-marquee-track.paused,
+.nx-marquee-track-reverse.paused {
+  animation-play-state: paused;
+}
+
+/* Subtle floating 3D perspective animation */
+@keyframes nx-float-a {
+  0%, 100% { transform: perspective(1200px) rotateY(-12deg) rotateX(6deg) translateY(0px); }
+  50% { transform: perspective(1200px) rotateY(-8deg) rotateX(3deg) translateY(-10px); }
+}
+
+@keyframes nx-float-b {
+  0%, 100% { transform: perspective(1200px) rotateY(-10deg) rotateX(5deg) translateY(0px); }
+  50% { transform: perspective(1200px) rotateY(-14deg) rotateX(7deg) translateY(-12px); }
+}
+
+.nx-mockup-float-a {
+  animation: nx-float-a 7s ease-in-out infinite;
+}
+
+.nx-mockup-float-b {
+  animation: nx-float-b 8.5s ease-in-out infinite;
+}
+
+/* Unique hollow kinetic outline text for moving motivational bands */
+.nx-outline-text {
+  color: transparent;
+  -webkit-text-stroke: 1.25px rgba(23, 105, 210, 0.72);
+}
+
+.dark .nx-outline-text {
+  color: transparent;
+  -webkit-text-stroke: 1.25px rgba(214, 179, 106, 0.78);
+}
+
+.nx-outline-text-blue {
+  color: transparent;
+  -webkit-text-stroke: 1.2px rgba(117, 68, 214, 0.68);
+}
+
+.dark .nx-outline-text-blue {
+  color: transparent;
+  -webkit-text-stroke: 1.2px rgba(77, 166, 255, 0.78);
+}
+
+/* Shimmer beam sweep */
+@keyframes nx-shimmer {
+  0% { transform: translateX(-120%); }
+  100% { transform: translateX(120%); }
+}
+
+.nx-shimmer-line {
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.45) 50%, transparent 65%);
+  animation: nx-shimmer 4.5s ease-in-out infinite;
+}
+
+/* Dedicated kinetic text speeds */
+.nx-ticker-fast {
+  display: flex;
+  width: max-content;
+  animation: nx-marquee 30s linear infinite;
+  will-change: transform;
+}
+
+.nx-ticker-reverse-fast {
+  display: flex;
+  width: max-content;
+  animation: nx-marquee-reverse 34s linear infinite;
+  will-change: transform;
+}
+
+.nx-marquee-wrapper:hover .nx-ticker-fast,
+.nx-marquee-wrapper:hover .nx-ticker-reverse-fast,
+.nx-ticker-fast.paused,
+.nx-ticker-reverse-fast.paused {
+  animation-play-state: paused;
+}
+
+/* Scrollable luminous photo card glow */
+@keyframes nx-glow-pulse {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 0.75; }
+}
+
+.nx-glow-pulse {
+  animation: nx-glow-pulse 5s ease-in-out infinite;
+}
+
+/* Soft edge masks for horizontal scrolling strips */
+.nx-edge-fade {
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, black 5%, black 95%, transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0%, black 5%, black 95%, transparent 100%);
+}
+
+/* Scrollbar styling */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Independent Dashboard Sidebar & Content Scrollbars */
+.nx-sidebar-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.35) transparent;
+}
+.dark .nx-sidebar-scroll {
+  scrollbar-color: rgba(214, 179, 106, 0.30) transparent;
+}
+.nx-sidebar-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+.nx-sidebar-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.nx-sidebar-scroll::-webkit-scrollbar-thumb {
+  background-color: rgba(148, 163, 184, 0.35);
+  border-radius: 9999px;
+}
+.dark .nx-sidebar-scroll::-webkit-scrollbar-thumb {
+  background-color: rgba(214, 179, 106, 0.28);
+}
+.nx-sidebar-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(22, 139, 255, 0.55);
+}
+
+.nx-main-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.38) transparent;
+}
+.dark .nx-main-scroll {
+  scrollbar-color: rgba(77, 166, 255, 0.28) transparent;
+}
+.nx-main-scroll::-webkit-scrollbar {
+  width: 8px;
+}
+.nx-main-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.nx-main-scroll::-webkit-scrollbar-thumb {
+  background-color: rgba(148, 163, 184, 0.38);
+  border-radius: 9999px;
+}
+.dark .nx-main-scroll::-webkit-scrollbar-thumb {
+  background-color: rgba(77, 166, 255, 0.26);
+}
+
+/* Website Demo System: GPU-friendly Ken Burns pan & floating ambient glow */
+@keyframes nx-demo-kenburns {
+  0% { transform: scale(1) translate3d(0, 0, 0); }
+  50% { transform: scale(1.07) translate3d(-1.2%, -0.8%, 0); }
+  100% { transform: scale(1) translate3d(0, 0, 0); }
+}
+
+.nx-demo-kenburns {
+  animation: nx-demo-kenburns 16s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes nx-demo-orb-float {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(18px, -16px, 0) scale(1.08); }
+}
+
+.nx-demo-orb {
+  animation: nx-demo-orb-float 9s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes nx-demo-orb-reverse {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1.05); }
+  50% { transform: translate3d(-16px, 14px, 0) scale(0.95); }
+}
+
+.nx-demo-orb-reverse {
+  animation: nx-demo-orb-reverse 11s ease-in-out infinite;
+  will-change: transform;
+}
+
+.nx-demo-3d-stage {
+  perspective: 1100px;
+}
+
+.nx-demo-cta-shine {
+  position: relative;
+  overflow: hidden;
+}
+
+.nx-demo-cta-shine::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.28) 50%, transparent 70%);
+  transform: translateX(-120%);
+  transition: transform 0.65s ease;
+  pointer-events: none;
+}
+
+.nx-demo-cta-shine:hover::after {
+  transform: translateX(120%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .nx-gradient-text,
+  .nx-marquee-track,
+  .nx-marquee-track-reverse,
+  .nx-ticker-fast,
+  .nx-ticker-reverse-fast,
+  .nx-shimmer-line,
+  .nx-glow-pulse,
+  .nx-mockup-float-a,
+  .nx-mockup-float-b,
+  .nx-demo-kenburns,
+  .nx-demo-orb,
+  .nx-demo-orb-reverse {
+    animation: none !important;
+  }
+  .nx-demo-cta-shine::after {
+    display: none;
+  }
+}
+

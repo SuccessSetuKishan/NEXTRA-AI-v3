@@ -1,0 +1,1063 @@
+# NEXTRA AI — ULTIMATE WEBSITE DEMO SYSTEM UPGRADE
+## 500+ Premium Animated Website Demos + Customer Feature Tracking + Admin Live Preview + Website Order Management
+
+### ROLE AND RESPONSIBILITY
+
+Act as a world-class Senior Full-Stack Developer, Software Architect, UI/UX Designer, Motion Graphics Engineer, Website Animation Specialist, Database Engineer, QA Engineer and Enterprise-Level Website Demo Platform Developer.
+
+Your task is to upgrade ONLY the existing WEBSITE DEMO SYSTEM of my NEXTRA AI project.
+
+This is an existing, partially completed and functional project. Do not rebuild the application from scratch.
+
+I already have approximately:
+- 500+ Website Demos.
+- 500+ App Demos.
+- Existing Admin System.
+- Existing Customer System.
+- Other working application features.
+
+My requirement is to make ONLY the Website Demo System significantly more advanced, professional, visually impressive, fully animated and commercially effective.
+
+---
+
+# 1. STRICT PROJECT SCOPE — MOST IMPORTANT
+
+You are authorized to modify ONLY the following:
+
+1. Website Demo Gallery.
+2. Existing Website Demo Templates.
+3. Website Demo Animation System.
+4. Customer Website Feature Selection.
+5. Customer Website Demo Preview.
+6. Admin Website Demo Management.
+7. Admin Customer Feature Tracking.
+8. Admin Live Website Preview.
+9. Website Demo Customization.
+10. Website Demo Order Booking Integration.
+11. Website Demo Related Database Fields and APIs.
+12. Website Demo Related Validation and Testing.
+
+### DO NOT TOUCH ANYTHING ELSE.
+
+Absolutely DO NOT:
+- Modify the existing App Demo System.
+- Modify the 500+ App Demos.
+- Modify existing AI functionality.
+- Modify AI APIs or API key configurations.
+- Modify voice assistant functionality.
+- Modify avatar or animation systems unrelated to website demos.
+- Modify chat functionality.
+- Modify authentication unless a minimal, necessary permission integration is required.
+- Modify existing Windows automation.
+- Modify existing Android functionality.
+- Modify unrelated Admin Dashboard sections.
+- Modify unrelated Customer Dashboard sections.
+- Change existing project branding.
+- Delete or replace existing working features.
+- Change unrelated database tables or APIs.
+- Rebuild the project from scratch.
+
+Preserve all existing functionality and existing data.
+
+If a shared component needs modification, ensure backward compatibility and verify that unrelated sections remain unchanged.
+
+Before making any changes, inspect the complete existing project architecture.
+
+---
+
+# 2. EXISTING 500+ WEBSITE DEMO PRESERVATION
+
+All existing 500+ Website Demos must be preserved.
+
+Requirements:
+
+- Do not delete existing templates.
+- Do not replace existing designs with generic templates.
+- Do not lose existing website categories.
+- Do not break existing demo URLs.
+- Do not change existing template identifiers unnecessarily.
+- Do not duplicate templates.
+- Do not remove existing customer selections.
+- Maintain existing website demo data.
+
+Create a centralized Website Demo Registry if the existing architecture does not already provide one.
+
+Each website must have:
+- Unique Website ID.
+- Website Name.
+- Website Category.
+- Template Name.
+- Thumbnail.
+- Description.
+- Preview URL.
+- Available Pages.
+- Available Features.
+- Animation Configuration.
+- Responsive Configuration.
+- Demo Status.
+- Version Number.
+
+The system must automatically detect and display all available website templates from the existing project.
+
+Do not hardcode the total number of templates as 500. Display the actual database count.
+
+---
+
+# 3. PREMIUM WEBSITE DEMO ANIMATION ENGINE
+
+This is one of the highest-priority requirements.
+
+Upgrade every existing website demo to a premium animation experience.
+
+Every website must look like a professionally designed commercial website rather than a static HTML template.
+
+### A. Page Entrance Animations
+
+Implement:
+- Smooth page entrance.
+- Fade-in transitions.
+- Slide-in animations.
+- Staggered content reveals.
+- Section reveal animations.
+- Animated headings.
+- Animated image entrances.
+- Smooth loading transitions.
+- Premium page transitions.
+
+### B. Scroll Animations
+
+Implement:
+- Scroll-triggered animations.
+- Parallax scrolling.
+- Scroll progress indicators.
+- Sticky navigation transitions.
+- Reveal-on-scroll effects.
+- Animated counters.
+- Timeline animations.
+- Section transitions.
+- Scroll-based image transformations.
+
+### C. Interactive Animations
+
+Implement:
+- 3D card hover.
+- Magnetic buttons where appropriate.
+- Animated navigation.
+- Interactive dropdowns.
+- Animated mega menus.
+- Smooth modal transitions.
+- Hover image zoom.
+- Product card animations.
+- Interactive sliders.
+- Animated tabs.
+- Interactive pricing cards.
+- Animated CTA buttons.
+- Micro-interactions.
+
+### D. Premium Visual Effects
+
+Implement:
+- Gradient animations.
+- Floating background elements.
+- Animated particles where appropriate.
+- Glassmorphism.
+- Subtle glow effects.
+- Animated borders.
+- Modern shadows.
+- Depth and perspective.
+- 3D transformations.
+- Premium image masks.
+- Animated backgrounds.
+
+### E. Category-Specific Animation
+
+Do NOT use identical animation styles across all 500+ websites.
+
+Each website must have an animation configuration based on its category.
+
+Examples:
+
+E-commerce:
+- Product image hover.
+- Shopping cart animation.
+- Product gallery transitions.
+- Add-to-cart feedback.
+- Interactive product filters.
+
+Real Estate:
+- Property image transitions.
+- Gallery animations.
+- Interactive property cards.
+- Map and location presentation effects.
+
+Restaurant:
+- Food image reveals.
+- Menu transitions.
+- Interactive food cards.
+- Reservation button animations.
+
+Portfolio:
+- Creative project reveals.
+- Smooth gallery transitions.
+- Typography animations.
+- Interactive project cards.
+
+Corporate:
+- Professional section transitions.
+- Animated statistics.
+- Service card reveals.
+- Premium navigation.
+
+Education:
+- Course card animations.
+- Interactive learning sections.
+- Progress indicators.
+
+Healthcare:
+- Clean and professional transitions.
+- Appointment interaction feedback.
+- Service presentation animations.
+
+Apply appropriate animation systems to every existing website category.
+
+### F. Animation Performance
+
+Performance is mandatory.
+
+Requirements:
+- Aim for smooth 60 FPS where hardware permits.
+- Use GPU-friendly CSS transforms and opacity.
+- Avoid unnecessary JavaScript animations.
+- Lazy-load images and media.
+- Avoid animation-related memory leaks.
+- Clean up observers and event listeners.
+- Optimize mobile performance.
+- Support reduced-motion preferences.
+- Avoid excessive simultaneous animations.
+- Prevent layout shifts.
+- Maintain responsive layouts.
+
+Use the project's existing animation libraries where possible.
+
+Do not introduce unnecessary dependencies.
+
+---
+
+# 4. ADVANCED CUSTOMER WEBSITE DEMO GALLERY
+
+Upgrade the existing Website Demo Gallery.
+
+The customer must experience a premium website marketplace.
+
+### Gallery Features
+
+- Premium website cards.
+- Animated thumbnails.
+- Category filtering.
+- Search functionality.
+- Website name search.
+- Category search.
+- Feature-based filtering.
+- Popular templates.
+- Latest templates.
+- Recommended templates.
+- Featured templates.
+- Responsive gallery.
+- Smooth filtering transitions.
+- Animated loading skeletons.
+- Pagination or efficient loading.
+- Website details page.
+
+### Each Website Card Must Display
+
+- Website thumbnail.
+- Website name.
+- Category.
+- Short description.
+- Available features.
+- Animation quality.
+- Responsive support.
+- Demo preview button.
+- Customize button.
+- Book Website button.
+
+Do not invent ratings, popularity statistics or customer reviews.
+
+Use actual data where available.
+
+---
+
+# 5. CUSTOMER WEBSITE FEATURE SELECTION SYSTEM
+
+Create an advanced feature selection experience for every website demo.
+
+When a customer selects a website template, display its available customization features.
+
+### Feature Categories
+
+A. Design:
+- Theme selection.
+- Color selection.
+- Typography.
+- Layout.
+- Header style.
+- Footer style.
+- Button styles.
+- Section styles.
+- Light and dark themes.
+
+B. Website Pages:
+- Home.
+- About.
+- Services.
+- Products.
+- Contact.
+- Gallery.
+- Blog.
+- FAQ.
+- Pricing.
+- Testimonials.
+- Custom pages.
+
+C. Functionality:
+- Login and registration.
+- User dashboard.
+- Search.
+- Contact forms.
+- Newsletter.
+- Booking system.
+- Product management.
+- Shopping cart.
+- Checkout.
+- Payment integration.
+- Admin management.
+- Customer management.
+- Notifications.
+- Analytics.
+- Search filters.
+
+D. Animation:
+- Basic animation.
+- Premium animation.
+- Advanced animation.
+- Scroll animation.
+- 3D effects.
+- Parallax effects.
+- Interactive hover.
+- Page transitions.
+- Animated backgrounds.
+- Micro-interactions.
+
+E. Responsive Features:
+- Desktop optimization.
+- Tablet optimization.
+- Mobile optimization.
+- Responsive navigation.
+- Touch interactions.
+
+F. SEO and Performance:
+- SEO configuration.
+- Metadata.
+- Sitemap support.
+- Image optimization.
+- Lazy loading.
+- Performance optimization.
+- Accessibility settings.
+
+G. Custom Requirements:
+- Custom sections.
+- Custom functionality.
+- Custom branding.
+- Custom design.
+- Customer-specific requirements.
+
+IMPORTANT:
+
+Only show features that are actually supported by the selected template or are available as configurable development options.
+
+Clearly distinguish:
+- Available.
+- Selected.
+- Requires Custom Development.
+- Not Supported.
+
+Do not falsely indicate that a feature is operational if it has not been implemented.
+
+---
+
+# 6. AUTOMATIC CUSTOMER FEATURE TRACKING
+
+This is a critical requirement.
+
+Whenever a customer selects any feature, the system must save that selection.
+
+Every selection must be associated with:
+
+- Customer ID.
+- Website Demo ID.
+- Template ID.
+- Demo Session ID.
+- Selected Feature IDs.
+- Selected Design.
+- Selected Colors.
+- Selected Pages.
+- Selected Animations.
+- Selected Functionality.
+- Custom Requirements.
+- Selection Timestamp.
+- Last Updated Timestamp.
+
+### Automatic Saving
+
+Implement:
+- Automatic saving.
+- Safe update operations.
+- Duplicate prevention.
+- Selection persistence.
+- Draft saving.
+- Recovery after page refresh.
+- Final selection confirmation.
+
+Never lose customer selections during navigation or preview.
+
+The customer must be able to update selections before submitting an order.
+
+---
+
+# 7. CUSTOMER LIVE WEBSITE DEMO PREVIEW
+
+Create a premium interactive preview system.
+
+The customer must be able to see the actual selected website demo.
+
+### Preview Features
+
+- Live preview.
+- Full-screen preview.
+- Desktop view.
+- Tablet view.
+- Mobile view.
+- Responsive resizing.
+- All available pages.
+- Working navigation.
+- Working demo buttons.
+- Interactive forms.
+- Interactive product cards.
+- Working demo interactions.
+- Animation preview.
+- Theme preview.
+- Color preview.
+- Typography preview.
+- Selected feature preview.
+
+When the customer changes a supported customization option, update the preview accordingly.
+
+The preview must represent the customer's actual selections.
+
+### Important
+
+A screenshot is NOT an acceptable replacement for a real website preview.
+
+Use a properly isolated iframe or the existing preview architecture.
+
+Do not allow demo websites to access the parent application or Admin Dashboard.
+
+Implement safe preview isolation, appropriate iframe sandbox permissions and secure handling of external content.
+
+Use test or simulated data for payment, login, contact forms and other sensitive operations.
+
+Never execute real transactions inside a demo.
+
+---
+
+# 8. ADVANCED ADMIN WEBSITE DEMO MANAGEMENT
+
+Upgrade ONLY the Website Demo Management portion of the existing Admin Dashboard.
+
+Create a dedicated section named:
+
+WEBSITE DEMO MANAGEMENT
+
+### Admin Dashboard Overview
+
+Display:
+- Total Website Templates.
+- Active Website Demos.
+- Inactive Website Demos.
+- Customer Demo Sessions.
+- Pending Website Orders.
+- Confirmed Website Orders.
+- Recently Viewed Demos.
+
+All statistics must come from actual database records.
+
+### Admin Management Features
+
+1. View all website templates.
+2. Search website templates.
+3. Filter by category.
+4. Open any website demo.
+5. View live website preview.
+6. Open full-screen preview.
+7. View desktop preview.
+8. View tablet preview.
+9. View mobile preview.
+10. View customer selections.
+11. View customization history.
+12. View customer requirements.
+13. View demo creation date.
+14. View demo modification date.
+15. View associated customer.
+16. View associated order.
+17. View demo status.
+18. View demo version.
+19. View preview errors.
+20. View website performance reports.
+
+### Admin must have complete visibility of customer website demo activity, subject to authorized access.
+
+---
+
+# 9. ADMIN CUSTOMER FEATURE DETAILS
+
+Create a detailed customer selection viewer.
+
+Whenever a customer selects website features, Admin must be able to see every selected item.
+
+Example:
+
+Customer: Customer Name
+
+Website:
+Modern E-commerce Website
+
+Website ID:
+WEB-10025
+
+Selected Category:
+E-commerce
+
+Selected Features:
+
+Design:
+- Purple Theme.
+- Premium Layout.
+- Custom Typography.
+
+Pages:
+- Home.
+- About.
+- Products.
+- Contact.
+- FAQ.
+
+Functionality:
+- Login System.
+- Product Management.
+- Shopping Cart.
+- Search.
+- Payment Integration.
+
+Animation:
+- Premium Animation.
+- 3D Product Hover.
+- Scroll Reveal.
+- Page Transitions.
+- Animated Buttons.
+
+Responsive:
+- Desktop.
+- Tablet.
+- Mobile.
+
+Additional Requirements:
+Customer's original description.
+
+Selection Status:
+Submitted.
+
+### Admin Actions
+
+- View Full Details.
+- Open Live Demo.
+- View Selected Features.
+- View Custom Requirements.
+- View History.
+- Update Order Status.
+- Add Internal Notes.
+- Contact Customer using existing authorized communication functionality.
+
+The Admin must never see only a partial feature list.
+
+Store and display all selected feature IDs and their corresponding labels.
+
+---
+
+# 10. ADMIN LIVE DEMO PREVIEW SYSTEM
+
+This is another critical requirement.
+
+Admin must be able to view the exact website demo selected by a customer.
+
+When Admin opens a customer demo:
+
+- Open the exact template.
+- Load the correct demo session.
+- Restore the customer's selected features.
+- Restore selected theme.
+- Restore selected colors.
+- Restore selected pages.
+- Restore selected animations.
+- Restore supported customizations.
+- Display the actual interactive website.
+
+Admin must be able to switch between:
+
+- Desktop.
+- Tablet.
+- Mobile.
+- Full Screen.
+
+### Preview Accuracy
+
+Customer Preview and Admin Preview must use the same saved configuration and version.
+
+Do not generate a separate unrelated Admin preview.
+
+Admin must be able to verify exactly what the customer saw.
+
+### Preview Access
+
+- Admin-only authorization.
+- Secure preview URLs.
+- Session validation.
+- Expiring preview tokens where appropriate.
+- No public exposure of customer information.
+- Safe iframe isolation.
+
+---
+
+# 11. WEBSITE DEMO CUSTOMIZATION MANAGEMENT
+
+Admin must be able to manage website demo configurations without affecting unrelated website templates.
+
+Features:
+
+- Update demo description.
+- Manage demo category.
+- Manage supported feature configuration.
+- Manage animation configuration.
+- Manage available pages.
+- Manage demo status.
+- Update demo thumbnails.
+- Manage preview configuration.
+- Maintain version history.
+
+Do not modify a customer's saved configuration when changing the original template.
+
+Existing customer demo sessions must preserve their original configuration unless explicitly migrated.
+
+---
+
+# 12. WEBSITE ORDER BOOKING SYSTEM
+
+Connect the Website Demo System with the existing Order Booking System.
+
+Do not rebuild an existing order system.
+
+### Customer Order Flow
+
+1. Customer opens website gallery.
+2. Customer selects a website.
+3. Customer selects features.
+4. Customer customizes the website.
+5. Customer views live demo.
+6. Customer confirms requirements.
+7. Customer clicks Book This Website.
+8. Customer submits contact information.
+9. System saves the order.
+10. Admin receives the new order notification through the existing notification system.
+11. Admin opens the order.
+12. Admin views every selected feature.
+13. Admin opens the exact live demo.
+14. Admin reviews requirements.
+15. Admin updates the order status.
+
+### Order Status
+
+- Draft.
+- Pending.
+- Submitted.
+- Under Review.
+- Quotation Pending.
+- Approved.
+- In Progress.
+- Completed.
+- Cancelled.
+
+Do not mark an order as confirmed until the appropriate confirmation process is completed.
+
+### Order Details
+
+Every order must be connected to:
+
+- Customer ID.
+- Website ID.
+- Template ID.
+- Demo Session ID.
+- Preview Version.
+- Selected Features.
+- Custom Requirements.
+- Contact Details.
+- Order Status.
+- Created Date.
+- Updated Date.
+
+---
+
+# 13. DATABASE AND BACKEND INTEGRATION
+
+First inspect the existing database architecture.
+
+Use the existing database and ORM.
+
+Do not create duplicate databases.
+
+Where necessary, introduce minimal additive database migrations.
+
+Suggested logical entities:
+
+1. website_templates
+2. website_demo_sessions
+3. website_feature_catalog
+4. website_customer_selections
+5. website_preview_versions
+6. website_demo_activity
+7. website_custom_requirements
+8. website_demo_orders
+
+These are logical entities, not mandatory table names. Reuse existing tables if equivalent functionality already exists.
+
+### Data Integrity
+
+- Foreign key relationships.
+- Valid customer ownership.
+- Unique identifiers.
+- Transaction-safe updates.
+- Input validation.
+- Duplicate submission prevention.
+- Error handling.
+- Safe migration.
+- Backup before migration.
+
+Do not delete existing records.
+
+### Backend APIs
+
+Create or extend only website-demo-related endpoints.
+
+Possible endpoint structure:
+
+GET /api/website-demos
+
+GET /api/website-demos/:id
+
+GET /api/website-demos/:id/features
+
+POST /api/website-demos/sessions
+
+GET /api/website-demos/sessions/:sessionId
+
+PUT /api/website-demos/sessions/:sessionId/selections
+
+GET /api/website-demos/sessions/:sessionId/preview
+
+GET /api/admin/website-demos
+
+GET /api/admin/website-demos/:id
+
+GET /api/admin/website-demos/sessions
+
+GET /api/admin/website-demos/sessions/:sessionId
+
+GET /api/admin/website-demos/sessions/:sessionId/preview
+
+GET /api/admin/website-demo-orders
+
+POST /api/website-demo-orders
+
+PUT /api/admin/website-demo-orders/:id/status
+
+Adapt these routes to the existing API conventions.
+
+Do not create conflicting routes.
+
+---
+
+# 14. ADVANCED ERROR DETECTION AND FIXING
+
+Inspect all website-demo-related code before making changes.
+
+Identify and fix:
+
+- Broken preview URLs.
+- Missing template files.
+- Broken images.
+- Invalid routes.
+- React rendering errors.
+- JavaScript errors.
+- CSS conflicts.
+- Animation errors.
+- Missing dependencies.
+- Broken responsive layouts.
+- Database errors.
+- Invalid feature selections.
+- Missing customer selection records.
+- Admin preview loading failures.
+- Broken iframe previews.
+- Order submission failures.
+- Duplicate order submissions.
+- Incorrect preview configuration.
+
+Add useful error messages and logging.
+
+Never silently hide important errors.
+
+Do not make changes to unrelated error handling systems.
+
+---
+
+# 15. WEBSITE DEMO QUALITY ASSURANCE
+
+Test all existing website demos automatically.
+
+Create a test process that checks:
+
+- Every template can be loaded.
+- Every template has a valid unique ID.
+- Preview URLs work.
+- Images load.
+- Pages render.
+- Navigation works.
+- Animations initialize.
+- Responsive layouts work.
+- Selected features persist.
+- Preview matches selected configuration.
+- Admin can access authorized previews.
+- Customer data remains isolated.
+- Orders are saved correctly.
+
+### Automated Testing
+
+Use the project's existing testing tools.
+
+Where appropriate, use Playwright for:
+
+- Browser testing.
+- Mobile viewport testing.
+- Desktop viewport testing.
+- Animation testing.
+- Screenshot comparison.
+- Console error detection.
+- Broken link detection.
+- Admin preview testing.
+- Customer selection testing.
+
+Create a test report showing:
+- Total templates discovered.
+- Templates successfully tested.
+- Failed templates.
+- Animation failures.
+- Preview failures.
+- Responsive failures.
+- Critical errors.
+
+Do not claim that all 500+ templates pass unless they have actually been tested.
+
+---
+
+# 16. PREMIUM UI/UX DESIGN REQUIREMENTS
+
+The Website Demo System should have a modern, premium, professional and conversion-focused design.
+
+Use the existing NEXTRA AI branding and design language.
+
+Design characteristics:
+
+- Modern layouts.
+- Premium typography.
+- Smooth animations.
+- Clean spacing.
+- Responsive cards.
+- Professional navigation.
+- Beautiful website thumbnails.
+- Interactive previews.
+- Consistent buttons.
+- Elegant loading states.
+- Accessible colors.
+- Clear customer actions.
+
+The website marketplace should feel like a premium professional website development company.
+
+Avoid:
+- Overcrowded layouts.
+- Excessive glowing effects.
+- Unnecessary animations.
+- Repeated generic templates.
+- Broken visual elements.
+- Fake functionality.
+- Misleading order buttons.
+
+The goal is to impress customers through quality, not merely excessive visual effects.
+
+---
+
+# 17. SECURITY AND CUSTOMER PRIVACY
+
+Security is mandatory.
+
+Implement:
+
+- Role-based Admin access.
+- Customer ownership validation.
+- Server-side feature validation.
+- Safe preview isolation.
+- Secure demo sessions.
+- Protected Admin APIs.
+- Input sanitization.
+- XSS prevention.
+- CSRF protection where applicable.
+- Safe handling of uploaded media.
+- Rate limiting where appropriate.
+- No exposure of API keys.
+- No exposure of customer private information.
+
+Customers must not be able to access another customer's private demo session.
+
+Admin access must be verified on the server, not only hidden in the frontend.
+
+---
+
+# 18. PERFORMANCE AND SCALABILITY
+
+The system must handle 500+ existing website demos efficiently.
+
+Implement:
+
+- Efficient template loading.
+- Database indexing.
+- Pagination.
+- Lazy loading.
+- Caching where appropriate.
+- Optimized image delivery.
+- Efficient animation initialization.
+- Preview resource cleanup.
+- Proper session management.
+- Avoid unnecessary API requests.
+- Avoid loading all demo assets simultaneously.
+
+The gallery should remain responsive even as more website demos are added in the future.
+
+---
+
+# 19. FINAL ACCEPTANCE CRITERIA
+
+The upgrade is complete only when:
+
+1. All existing 500+ website demos are preserved.
+2. All discovered website templates are accessible.
+3. Every supported website demo has category-appropriate animations.
+4. Customer can select available website features.
+5. Customer selections are automatically saved.
+6. Selections remain available after refresh.
+7. Customer can see the configured live demo.
+8. Admin can see every submitted customer selection.
+9. Admin can view complete customer requirements.
+10. Admin can open the exact customer demo.
+11. Admin can preview Desktop, Tablet and Mobile versions.
+12. Admin can inspect the selected animations.
+13. Website order booking works.
+14. Orders are connected to the correct demo sessions.
+15. Demo errors can be detected.
+16. Responsive behavior is tested.
+17. Existing website URLs remain functional.
+18. No unrelated application functionality is broken.
+19. All existing 500+ App Demos remain untouched.
+20. Existing working NEXTRA AI features continue to work.
+
+---
+
+# 20. FINAL DEVELOPMENT INSTRUCTIONS
+
+Follow this development sequence:
+
+PHASE 1:
+Inspect the complete existing project and identify all website-demo-related files, components, APIs, database tables and dependencies.
+
+PHASE 2:
+Create a detailed change plan. Clearly identify the files that will be modified and why.
+
+PHASE 3:
+Back up affected files and database data.
+
+PHASE 4:
+Upgrade the existing 500+ Website Demo Gallery and animation system.
+
+PHASE 5:
+Implement customer feature selection and automatic saving.
+
+PHASE 6:
+Implement exact live preview for customers and Admin.
+
+PHASE 7:
+Implement Admin feature tracking and website demo management.
+
+PHASE 8:
+Integrate website demo order booking with the existing order system.
+
+PHASE 9:
+Run automated tests and fix all website-demo-related errors.
+
+PHASE 10:
+Verify that unrelated features, especially all 500+ App Demos, remain unchanged and functional.
+
+### CRITICAL DEVELOPMENT RULE
+
+Do not simply provide suggestions, mockups, sample components or pseudocode.
+
+Implement the actual changes in the existing project.
+
+Do not replace the complete application with a new starter project.
+
+Do not claim completion without verifying the actual implementation.
+
+If a requirement cannot be implemented because the existing architecture or backend does not support it, explain the limitation rather than creating a fake working interface.
+
+### FINAL DELIVERABLES
+
+Provide:
+
+1. Complete updated source code.
+2. All modified files.
+3. Database migration files, if required.
+4. Website demo animation configurations.
+5. Admin Website Demo Management.
+6. Customer Feature Selection System.
+7. Customer Live Preview.
+8. Admin Live Preview.
+9. Website Order Booking Integration.
+10. Automated Test Results.
+11. List of modified files.
+12. List of untouched modules.
+13. Setup and run instructions.
+14. A verified final ZIP of the complete updated project.
+
+FINAL REMINDER:
+
+ONLY UPGRADE THE WEBSITE DEMO SYSTEM.
+
+DO NOT TOUCH THE EXISTING APP DEMO SYSTEM OR ANY OTHER WORKING NEXTRA AI FEATURES.
+
+Preserve the existing project architecture, functionality, data, branding and compatibility.
+
+Your goal is to transform the existing website demos into a premium animated website marketplace where customers can explore, customize, preview and book websites, while Admin has complete visibility of every customer's selected features and exact live website demo.

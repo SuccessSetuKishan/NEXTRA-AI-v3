@@ -1,0 +1,722 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ==================================================
+    // GLOBAL DEFAULT-DENY SAFETY NET
+    // ==================================================
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ==================================================
+    // SERVER-ONLY OTP COLLECTIONS (NEVER CLIENT ACCESS)
+    // ==================================================
+    match /otpChallenges/{challengeId} {
+      allow read, write: if false;
+    }
+    match /otpResetSessions/{sessionId} {
+      allow read, write: if false;
+    }
+
+    // ==================================================
+    // HELPER PRIMITIVES
+    // ==================================================
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+    function incoming() {
+      return request.resource.data;
+    }
+    function existing() {
+      return resource.data;
+    }
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'nextraai.team@gmail.com' ||
+        request.auth.token.email == 'codewrites.kpdev@gmail.com' ||
+        request.auth.token.email == 'roohanidard@gmail.com' ||
+        request.auth.token.email == 'codewrite.kpdev@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+    function isStr(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+    function isValidEmail(val) {
+      return isStr(val, 5, 160) && val.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$');
+    }
+    function isValidBookingRef(val) {
+      return val is string && val.size() == 14 && val.matches('^NX-[0-9]{4}-[0-9]{6}$');
+    }
+    function isValidDateStr(val) {
+      return val is string && val.size() == 10 && val.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+    function isValidBookingStatus(val) {
+      return val in [
+        'PENDING', 'Pending', 'CONFIRMED', 'Confirmed',
+        'Submitted', 'Received', 'Processing', 'Work Started', 'Work In Progress',
+        'Under Review', 'Approved', 'In Progress', 'Waiting for Customer',
+        'Completed', 'Rejected', 'Cancelled'
+      ];
+    }
+    function isValidStrArray(val, maxSize) {
+      return val is list && val.size() <= maxSize && (val.size() == 0 || val[0] is string);
+    }
+
+    // ==================================================
+    // VALIDATION BLUEPRINTS
+    // ==================================================
+    function isValidUserProfile(d, userId) {
+      return d.keys().hasAll(['uid', 'displayName', 'email', 'createdAt', 'updatedAt'])
+        && d.keys().hasOnly([
+          'uid', 'displayName', 'email', 'phone', 'whatsapp',
+          'address', 'city', 'state', 'pinCode', 'country',
+          'businessName', 'websiteUrl', 'photoUrl', 'termsAcceptedAt',
+          'locationPermission', 'latitude', 'longitude', 'locationUpdatedAt',
+          'createdAt', 'updatedAt'
+        ])
+        && d.uid == userId
+        && isStr(d.displayName, 1, 120)
+        && isStr(d.email, 3, 160)
+        && (!('phone' in d) || isStr(d.phone, 0, 30))
+        && (!('whatsapp' in d) || isStr(d.whatsapp, 0, 30))
+        && (!('address' in d) || isStr(d.address, 0, 300))
+        && (!('city' in d) || isStr(d.city, 0, 100))
+        && (!('state' in d) || isStr(d.state, 0, 100))
+        && (!('pinCode' in d) || isStr(d.pinCode, 0, 20))
+        && (!('country' in d) || isStr(d.country, 0, 80))
+        && (!('businessName' in d) || isStr(d.businessName, 0, 140))
+        && (!('websiteUrl' in d) || isStr(d.websiteUrl, 0, 240))
+        && (!('photoUrl' in d) || isStr(d.photoUrl, 0, 400000))
+        && (!('termsAcceptedAt' in d) || isStr(d.termsAcceptedAt, 0, 50))
+        && (!('locationPermission' in d) || d.locationPermission in ['not_asked', 'granted', 'denied', 'withdrawn'])
+        && (!('latitude' in d) || (d.latitude is number && d.latitude >= -90 && d.latitude <= 90))
+        && (!('longitude' in d) || (d.longitude is number && d.longitude >= -180 && d.longitude <= 180))
+        && (!('locationUpdatedAt' in d) || isStr(d.locationUpdatedAt, 0, 50))
+        && d.createdAt is timestamp
+        && d.updatedAt is timestamp;
+    }
+
+    // Strict slotLock blueprint for atomic createBookingTransaction
+    function isValidLockedSlot(d, slotKey) {
+      return d.keys().hasAll(['slotKey', 'bookingId', 'ownerUserId', 'status', 'createdAt'])
+        && d.keys().hasOnly(['slotKey', 'bookingId', 'ownerUserId', 'status', 'createdAt'])
+        && d.slotKey == slotKey
+        && isValidId(d.bookingId)
+        && isStr(d.ownerUserId, 1, 128)
+        && d.status == 'LOCKED'
+        && d.createdAt is timestamp
+        && d.createdAt <= request.time;
+    }
+
+    // Legacy slotLock blueprint kept for existing BookingView compatibility
+    function isValidLegacySlotLock(d) {
+      return d.keys().hasAll(['date', 'timeSlot', 'status', 'createdAt'])
+        && d.keys().hasOnly(['date', 'timeSlot', 'status', 'bookingRef', 'createdAt'])
+        && isValidDateStr(d.date)
+        && isStr(d.timeSlot, 2, 20)
+        && d.status in ['booked', 'blocked']
+        && (!('bookingRef' in d) || isStr(d.bookingRef, 0, 20))
+        && d.createdAt is timestamp;
+    }
+
+    // Strict booking blueprint for createBookingTransaction (and chatbot booking)
+    function isValidTransactionBooking(d) {
+      return d.keys().hasAll([
+          'userId', 'slotKey', 'preferredDate', 'preferredTime',
+          'fullName', 'email', 'phone', 'status', 'createdAt', 'updatedAt'
+        ])
+        && d.keys().hasOnly([
+          'bookingId', 'bookingRef', 'sequenceNumber', 'userId', 'slotKey',
+          'preferredDate', 'preferredTime', 'timezone',
+          'fullName', 'email', 'phone', 'whatsapp',
+          'address', 'city', 'state', 'pinCode', 'country',
+          'locationPermission', 'latitude', 'longitude', 'locationUpdatedAt',
+          'websiteName', 'businessName', 'brandTagline', 'domainPref',
+          'categoryId', 'categoryName', 'templateId', 'templateName',
+          'themePref', 'primaryColor', 'secondaryColor', 'typography',
+          'layoutStyle', 'headerStyle', 'buttonStyle', 'footerNote', 'sectionOrder',
+          'animationLevel', 'designTone', 'selectedPages', 'selectedFeatures',
+          'estimatedDaysMin', 'estimatedDaysMax', 'estimatedDeliveryDate',
+          'status', 'projectProgress', 'source', 'notes', 'specialRequirements',
+          'previewUrl', 'sourceUrl', 'deliveryNotes', 'deliveredAt', 'ownerNotes',
+          'rescheduleRequestedDate', 'rescheduleRequestedTime',
+          'cancellationReason', 'emailStatus', 'emailRetryCount', 'statusHistory',
+          'createdAt', 'updatedAt'
+        ])
+        && (!('bookingId' in d) || isValidId(d.bookingId))
+        && (!('bookingRef' in d) || isValidBookingRef(d.bookingRef))
+        && (!('sequenceNumber' in d) || (d.sequenceNumber is int && d.sequenceNumber >= 1))
+        && isStr(d.userId, 1, 128)
+        && isValidId(d.slotKey)
+        && isValidDateStr(d.preferredDate)
+        && isStr(d.preferredTime, 2, 24)
+        && isStr(d.fullName, 2, 120)
+        && isValidEmail(d.email)
+        && isStr(d.phone, 7, 24)
+        && (!('whatsapp' in d) || isStr(d.whatsapp, 0, 24))
+        && (!('address' in d) || isStr(d.address, 0, 300))
+        && (!('city' in d) || isStr(d.city, 0, 100))
+        && (!('state' in d) || isStr(d.state, 0, 100))
+        && (!('pinCode' in d) || isStr(d.pinCode, 0, 20))
+        && (!('country' in d) || isStr(d.country, 0, 80))
+        && (!('locationPermission' in d) || d.locationPermission in ['not_asked', 'granted', 'denied', 'withdrawn'])
+        && (!('latitude' in d) || (d.latitude is number && d.latitude >= -90 && d.latitude <= 90))
+        && (!('longitude' in d) || (d.longitude is number && d.longitude >= -180 && d.longitude <= 180))
+        && (!('locationUpdatedAt' in d) || isStr(d.locationUpdatedAt, 0, 50))
+        && (!('timezone' in d) || isStr(d.timezone, 0, 64))
+        && (!('websiteName' in d) || isStr(d.websiteName, 0, 120))
+        && (!('businessName' in d) || isStr(d.businessName, 0, 120))
+        && (!('brandTagline' in d) || isStr(d.brandTagline, 0, 180))
+        && (!('domainPref' in d) || isStr(d.domainPref, 0, 120))
+        && (!('categoryId' in d) || isStr(d.categoryId, 0, 60))
+        && (!('categoryName' in d) || isStr(d.categoryName, 0, 80))
+        && (!('templateId' in d) || isStr(d.templateId, 0, 40))
+        && (!('templateName' in d) || isStr(d.templateName, 0, 120))
+        && (!('themePref' in d) || d.themePref in ['dark', 'light', 'both', 'custom'])
+        && (!('primaryColor' in d) || isStr(d.primaryColor, 0, 24))
+        && (!('secondaryColor' in d) || isStr(d.secondaryColor, 0, 24))
+        && (!('typography' in d) || isStr(d.typography, 0, 60))
+        && (!('layoutStyle' in d) || isStr(d.layoutStyle, 0, 40))
+        && (!('headerStyle' in d) || isStr(d.headerStyle, 0, 40))
+        && (!('buttonStyle' in d) || isStr(d.buttonStyle, 0, 40))
+        && (!('footerNote' in d) || isStr(d.footerNote, 0, 240))
+        && (!('sectionOrder' in d) || isValidStrArray(d.sectionOrder, 15))
+        && (!('animationLevel' in d) || d.animationLevel in ['subtle', 'balanced', 'showcase'])
+        && (!('designTone' in d) || d.designTone in ['modern', 'classic', 'editorial'])
+        && (!('selectedPages' in d) || isValidStrArray(d.selectedPages, 30))
+        && (!('selectedFeatures' in d) || isValidStrArray(d.selectedFeatures, 50))
+        && (!('estimatedDaysMin' in d) || (d.estimatedDaysMin is number && d.estimatedDaysMin >= 1 && d.estimatedDaysMin <= 365))
+        && (!('estimatedDaysMax' in d) || (d.estimatedDaysMax is number && d.estimatedDaysMax >= 1 && d.estimatedDaysMax <= 365))
+        && (!('estimatedDeliveryDate' in d) || isStr(d.estimatedDeliveryDate, 0, 40))
+        && isValidBookingStatus(d.status)
+        && (!('projectProgress' in d) || (d.projectProgress is number && d.projectProgress >= 0 && d.projectProgress <= 100))
+        && (!('source' in d) || d.source in ['web_form', 'chatbot', 'admin'])
+        && (!('notes' in d) || isStr(d.notes, 0, 2500))
+        && (!('specialRequirements' in d) || isStr(d.specialRequirements, 0, 2500))
+        && (!('previewUrl' in d) || isStr(d.previewUrl, 0, 300))
+        && (!('sourceUrl' in d) || isStr(d.sourceUrl, 0, 300))
+        && (!('deliveryNotes' in d) || isStr(d.deliveryNotes, 0, 1500))
+        && (!('deliveredAt' in d) || isStr(d.deliveredAt, 0, 50))
+        && (!('ownerNotes' in d) || isStr(d.ownerNotes, 0, 1500))
+        && (!('rescheduleRequestedDate' in d) || isStr(d.rescheduleRequestedDate, 0, 20))
+        && (!('rescheduleRequestedTime' in d) || isStr(d.rescheduleRequestedTime, 0, 20))
+        && (!('cancellationReason' in d) || isStr(d.cancellationReason, 0, 500))
+        && (!('emailStatus' in d) || isStr(d.emailStatus, 0, 40))
+        && (!('emailRetryCount' in d) || (d.emailRetryCount is number && d.emailRetryCount >= 0 && d.emailRetryCount <= 50))
+        && d.createdAt is timestamp
+        && d.updatedAt is timestamp;
+    }
+
+    // Legacy booking blueprint preserved for existing BookingView.tsx records
+    function isValidLegacyBooking(d) {
+      return d.keys().hasAll([
+          'bookingRef', 'userId', 'customerName', 'customerEmail', 'mobile',
+          'websiteName', 'categoryId', 'templateId', 'preferredDate', 'preferredTime',
+          'slotKey', 'status', 'createdAt', 'updatedAt'
+        ])
+        && d.keys().hasOnly([
+          'bookingRef', 'userId', 'customerName', 'customerEmail', 'mobile', 'whatsapp',
+          'address', 'city', 'state', 'pinCode', 'country',
+          'locationPermission', 'latitude', 'longitude', 'locationUpdatedAt',
+          'websiteName', 'businessName', 'brandTagline', 'domainPref',
+          'categoryId', 'categoryName', 'templateId', 'templateName',
+          'themePref', 'primaryColor', 'secondaryColor', 'typography',
+          'layoutStyle', 'headerStyle', 'buttonStyle', 'footerNote', 'sectionOrder',
+          'animationLevel', 'designTone',
+          'selectedPages', 'selectedFeatures', 'specialRequirements',
+          'preferredDate', 'preferredTime', 'slotKey', 'timezone',
+          'estimatedDaysMin', 'estimatedDaysMax', 'estimatedDeliveryDate',
+          'status', 'projectProgress', 'previewUrl', 'sourceUrl', 'deliveryNotes', 'deliveredAt', 'ownerNotes',
+          'rescheduleRequestedDate', 'rescheduleRequestedTime',
+          'cancellationReason', 'emailStatus', 'emailRetryCount', 'statusHistory', 'createdAt', 'updatedAt'
+        ])
+        && isValidBookingRef(d.bookingRef)
+        && isStr(d.userId, 1, 128)
+        && isStr(d.customerName, 2, 120)
+        && isStr(d.customerEmail, 5, 160)
+        && isStr(d.mobile, 7, 24)
+        && (!('whatsapp' in d) || isStr(d.whatsapp, 0, 24))
+        && (!('address' in d) || isStr(d.address, 0, 300))
+        && (!('city' in d) || isStr(d.city, 0, 100))
+        && (!('state' in d) || isStr(d.state, 0, 100))
+        && (!('pinCode' in d) || isStr(d.pinCode, 0, 20))
+        && (!('country' in d) || isStr(d.country, 0, 80))
+        && (!('locationPermission' in d) || d.locationPermission in ['not_asked', 'granted', 'denied', 'withdrawn'])
+        && (!('latitude' in d) || (d.latitude is number && d.latitude >= -90 && d.latitude <= 90))
+        && (!('longitude' in d) || (d.longitude is number && d.longitude >= -180 && d.longitude <= 180))
+        && (!('locationUpdatedAt' in d) || isStr(d.locationUpdatedAt, 0, 50))
+        && isStr(d.websiteName, 2, 120)
+        && (!('businessName' in d) || isStr(d.businessName, 0, 120))
+        && (!('brandTagline' in d) || isStr(d.brandTagline, 0, 180))
+        && (!('domainPref' in d) || isStr(d.domainPref, 0, 120))
+        && isStr(d.categoryId, 1, 60)
+        && (!('categoryName' in d) || isStr(d.categoryName, 0, 80))
+        && isStr(d.templateId, 1, 40)
+        && (!('templateName' in d) || isStr(d.templateName, 0, 120))
+        && (!('themePref' in d) || d.themePref in ['dark', 'light', 'both', 'custom'])
+        && (!('primaryColor' in d) || isStr(d.primaryColor, 0, 24))
+        && (!('secondaryColor' in d) || isStr(d.secondaryColor, 0, 24))
+        && (!('typography' in d) || isStr(d.typography, 0, 60))
+        && (!('layoutStyle' in d) || isStr(d.layoutStyle, 0, 40))
+        && (!('headerStyle' in d) || isStr(d.headerStyle, 0, 40))
+        && (!('buttonStyle' in d) || isStr(d.buttonStyle, 0, 40))
+        && (!('footerNote' in d) || isStr(d.footerNote, 0, 240))
+        && (!('sectionOrder' in d) || isValidStrArray(d.sectionOrder, 15))
+        && (!('animationLevel' in d) || d.animationLevel in ['subtle', 'balanced', 'showcase'])
+        && (!('designTone' in d) || d.designTone in ['modern', 'classic', 'editorial'])
+        && (!('selectedPages' in d) || isValidStrArray(d.selectedPages, 30))
+        && (!('selectedFeatures' in d) || isValidStrArray(d.selectedFeatures, 50))
+        && (!('specialRequirements' in d) || isStr(d.specialRequirements, 0, 2500))
+        && isValidDateStr(d.preferredDate)
+        && isStr(d.preferredTime, 2, 20)
+        && isStr(d.slotKey, 5, 40)
+        && (!('timezone' in d) || isStr(d.timezone, 0, 64))
+        && (!('estimatedDaysMin' in d) || (d.estimatedDaysMin is number && d.estimatedDaysMin >= 1 && d.estimatedDaysMin <= 365))
+        && (!('estimatedDaysMax' in d) || (d.estimatedDaysMax is number && d.estimatedDaysMax >= 1 && d.estimatedDaysMax <= 365))
+        && (!('estimatedDeliveryDate' in d) || isStr(d.estimatedDeliveryDate, 0, 40))
+        && isValidBookingStatus(d.status)
+        && (!('projectProgress' in d) || (d.projectProgress is number && d.projectProgress >= 0 && d.projectProgress <= 100))
+        && (!('previewUrl' in d) || isStr(d.previewUrl, 0, 300))
+        && (!('sourceUrl' in d) || isStr(d.sourceUrl, 0, 300))
+        && (!('deliveryNotes' in d) || isStr(d.deliveryNotes, 0, 1500))
+        && (!('deliveredAt' in d) || isStr(d.deliveredAt, 0, 50))
+        && (!('ownerNotes' in d) || isStr(d.ownerNotes, 0, 1500))
+        && (!('rescheduleRequestedDate' in d) || isStr(d.rescheduleRequestedDate, 0, 20))
+        && (!('rescheduleRequestedTime' in d) || isStr(d.rescheduleRequestedTime, 0, 20))
+        && (!('cancellationReason' in d) || isStr(d.cancellationReason, 0, 500))
+        && (!('emailStatus' in d) || isStr(d.emailStatus, 0, 40))
+        && (!('emailRetryCount' in d) || (d.emailRetryCount is number && d.emailRetryCount >= 0 && d.emailRetryCount <= 50))
+        && d.createdAt is timestamp
+        && d.updatedAt is timestamp;
+    }
+
+    function isValidBookingLookup(d, refId) {
+      return d.keys().hasAll(['bookingRef', 'websiteName', 'status', 'preferredDate', 'preferredTime', 'createdAt', 'updatedAt'])
+        && d.keys().hasOnly([
+          'bookingRef', 'websiteName', 'categoryName', 'templateName',
+          'preferredDate', 'preferredTime', 'estimatedDaysMin', 'estimatedDaysMax',
+          'estimatedDeliveryDate', 'status', 'projectProgress', 'isDelivered', 'createdAt', 'updatedAt'
+        ])
+        && isValidBookingRef(d.bookingRef)
+        && d.bookingRef == refId
+        && isStr(d.websiteName, 2, 120)
+        && (!('categoryName' in d) || isStr(d.categoryName, 0, 80))
+        && (!('templateName' in d) || isStr(d.templateName, 0, 120))
+        && isValidDateStr(d.preferredDate)
+        && isStr(d.preferredTime, 2, 24)
+        && (!('estimatedDaysMin' in d) || d.estimatedDaysMin is number)
+        && (!('estimatedDaysMax' in d) || d.estimatedDaysMax is number)
+        && (!('estimatedDeliveryDate' in d) || isStr(d.estimatedDeliveryDate, 0, 40))
+        && isValidBookingStatus(d.status)
+        && (!('projectProgress' in d) || (d.projectProgress is number && d.projectProgress >= 0 && d.projectProgress <= 100))
+        && (!('isDelivered' in d) || d.isDelivered is bool)
+        && d.createdAt is timestamp
+        && d.updatedAt is timestamp;
+    }
+
+    function isValidReview(d) {
+      return d.keys().hasAll(['userId', 'authorName', 'rating', 'comment', 'verified', 'approved', 'createdAt'])
+        && d.keys().hasOnly(['userId', 'authorName', 'role', 'company', 'rating', 'comment', 'bookingRef', 'verified', 'approved', 'createdAt'])
+        && isStr(d.userId, 1, 128)
+        && isStr(d.authorName, 2, 100)
+        && (!('role' in d) || isStr(d.role, 0, 100))
+        && (!('company' in d) || isStr(d.company, 0, 100))
+        && d.rating is number && d.rating >= 1 && d.rating <= 5
+        && isStr(d.comment, 5, 1000)
+        && (!('bookingRef' in d) || isStr(d.bookingRef, 0, 20))
+        && d.verified is bool
+        && d.approved is bool
+        && d.createdAt is timestamp;
+    }
+
+    function isValidMessage(d) {
+      return d.keys().hasAll(['conversationId', 'userId', 'senderRole', 'senderName', 'text', 'readByAdmin', 'readByCustomer', 'createdAt'])
+        && d.keys().hasOnly(['conversationId', 'userId', 'senderRole', 'senderName', 'text', 'readByAdmin', 'readByCustomer', 'createdAt'])
+        && isStr(d.conversationId, 1, 128)
+        && isStr(d.userId, 1, 128)
+        && d.senderRole in ['customer', 'admin']
+        && isStr(d.senderName, 1, 100)
+        && isStr(d.text, 1, 1500)
+        && d.readByAdmin is bool
+        && d.readByCustomer is bool
+        && d.createdAt is timestamp;
+    }
+
+    function isValidEnquiry(d) {
+      return d.keys().hasAll(['name', 'email', 'subject', 'message', 'createdAt'])
+        && d.keys().hasOnly(['name', 'email', 'phone', 'subject', 'message', 'createdAt'])
+        && isStr(d.name, 2, 120)
+        && isStr(d.email, 5, 160)
+        && (!('phone' in d) || isStr(d.phone, 0, 30))
+        && isStr(d.subject, 2, 140)
+        && isStr(d.message, 5, 2000)
+        && d.createdAt is timestamp;
+    }
+
+    function isValidEmailLog(d) {
+      return d.keys().hasAll(['bookingRef', 'recipient', 'subject', 'status', 'provider', 'createdAt'])
+        && d.keys().hasOnly(['bookingRef', 'recipient', 'subject', 'status', 'provider', 'error', 'createdAt'])
+        && isStr(d.bookingRef, 1, 40)
+        && isStr(d.recipient, 3, 160)
+        && isStr(d.subject, 1, 200)
+        && d.status in ['sent', 'queued_unconfigured', 'failed']
+        && isStr(d.provider, 1, 40)
+        && (!('error' in d) || isStr(d.error, 0, 400))
+        && d.createdAt is timestamp;
+    }
+
+    function isValidCustomTemplate(d) {
+      return d.keys().hasAll(['templateId', 'name', 'categoryId', 'style', 'complexity', 'description', 'accentColor', 'bgMode', 'createdAt'])
+        && d.keys().hasOnly(['templateId', 'name', 'categoryId', 'style', 'complexity', 'description', 'features', 'accentColor', 'secondaryColor', 'bgMode', 'layoutType', 'previewImage', 'isFeatured', 'isTrending', 'createdAt'])
+        && isStr(d.templateId, 2, 40)
+        && isStr(d.name, 2, 120)
+        && isStr(d.categoryId, 2, 60)
+        && isStr(d.style, 2, 60)
+        && d.complexity in ['Basic', 'Standard', 'Advanced']
+        && isStr(d.description, 5, 500)
+        && (!('features' in d) || isValidStrArray(d.features, 20))
+        && isStr(d.accentColor, 4, 24)
+        && (!('secondaryColor' in d) || isStr(d.secondaryColor, 0, 24))
+        && d.bgMode in ['dark', 'light']
+        && (!('layoutType' in d) || isStr(d.layoutType, 0, 40))
+        && (!('previewImage' in d) || (d.previewImage is string && (d.previewImage.size() == 0 || (d.previewImage.size() <= 400 && d.previewImage.matches('^https://.+')))))
+        && (!('isFeatured' in d) || d.isFeatured is bool)
+        && (!('isTrending' in d) || d.isTrending is bool)
+        && d.createdAt is timestamp;
+    }
+
+    // Trading / Portfolio validators (strict owner-scoped)
+    function isValidOwnedTradingDoc(d) {
+      return d.keys().hasAll(['userId', 'createdAt'])
+        && isStr(d.userId, 1, 128)
+        && d.createdAt is timestamp
+        && (!('updatedAt' in d) || d.updatedAt is timestamp);
+    }
+
+    // ==================================================
+    // ADMINS ALLOWLIST
+    // ==================================================
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && isSignedIn() && (request.auth.uid == uid || isAdmin());
+      allow list, create, update, delete: if isAdmin();
+    }
+
+    // ==================================================
+    // USER PROFILES (PII ISOLATED)
+    // ==================================================
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isAdmin() || (isSignedIn() && request.auth.uid == userId));
+      allow list: if isAdmin();
+      allow create: if isValidId(userId) && isSignedIn() && request.auth.uid == userId
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) && isValidUserProfile(incoming(), userId) && (
+        isAdmin() ||
+        (isSignedIn() && request.auth.uid == userId
+          && incoming().uid == existing().uid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName', 'phone', 'whatsapp',
+            'address', 'city', 'state', 'pinCode', 'country',
+            'businessName', 'websiteUrl', 'photoUrl', 'termsAcceptedAt',
+            'locationPermission', 'latitude', 'longitude', 'locationUpdatedAt',
+            'updatedAt'
+          ]))
+      );
+      allow delete: if isAdmin();
+    }
+
+    // ==================================================
+    // EXISTING TRADING / OPS COLLECTIONS (STRICT SCOPED)
+    // ==================================================
+    match /positions/{positionId} {
+      allow get, list: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isValidId(positionId) && isSignedIn() && isValidOwnedTradingDoc(incoming())
+        && incoming().userId == request.auth.uid;
+      allow update: if isValidId(positionId) && (isAdmin() || (isSignedIn() && existing().userId == request.auth.uid && incoming().userId == existing().userId));
+      allow delete: if isAdmin();
+    }
+
+    match /orders/{orderId} {
+      allow get, list: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isValidId(orderId) && isSignedIn() && isValidOwnedTradingDoc(incoming())
+        && incoming().userId == request.auth.uid;
+      allow update: if isValidId(orderId) && (isAdmin() || (isSignedIn() && existing().userId == request.auth.uid && incoming().userId == existing().userId));
+      allow delete: if isAdmin();
+    }
+
+    match /proposals/{proposalId} {
+      allow get, list: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isValidId(proposalId) && isSignedIn() && isValidOwnedTradingDoc(incoming())
+        && incoming().userId == request.auth.uid;
+      allow update: if isValidId(proposalId) && (isAdmin() || (isSignedIn() && existing().userId == request.auth.uid && incoming().userId == existing().userId));
+      allow delete: if isAdmin();
+    }
+
+    match /alerts/{alertId} {
+      allow get, list: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isValidId(alertId) && isSignedIn() && isValidOwnedTradingDoc(incoming())
+        && incoming().userId == request.auth.uid;
+      allow update: if isValidId(alertId) && (isAdmin() || (isSignedIn() && existing().userId == request.auth.uid && incoming().userId == existing().userId));
+      allow delete: if isAdmin() || (isSignedIn() && existing().userId == request.auth.uid);
+    }
+
+    match /auditLogs/{logId} {
+      allow get, list: if isAdmin();
+      allow create: if isValidId(logId) && isAdmin()
+        && incoming().keys().hasAll(['action', 'actor', 'createdAt'])
+        && incoming().createdAt is timestamp;
+      allow update, delete: if false;
+    }
+
+    // ==================================================
+    // ATOMIC SLOT LOCKS (DOUBLE-BOOKING PROTECTION)
+    // ==================================================
+    match /slotLocks/{slotKey} {
+      allow get: if isValidId(slotKey);
+      allow list: if true;
+      allow create: if isValidId(slotKey)
+        && isSignedIn()
+        && !exists(/databases/$(database)/documents/slotLocks/$(slotKey))
+        && (
+          (isValidLockedSlot(incoming(), slotKey)
+            && incoming().ownerUserId == request.auth.uid
+            && incoming().status == 'LOCKED'
+            && incoming().createdAt <= request.time)
+          ||
+          (isValidLegacySlotLock(incoming())
+            && incoming().createdAt == request.time
+            && (incoming().status == 'booked' || isAdmin()))
+        );
+      allow update: if isValidId(slotKey) && (
+        isAdmin() ||
+        (isSignedIn()
+          && existing().status == 'RELEASED'
+          && isValidLockedSlot(incoming(), slotKey)
+          && incoming().ownerUserId == request.auth.uid
+          && incoming().createdAt == request.time)
+      );
+      allow delete: if isAdmin();
+    }
+
+    // ==================================================
+    // BOOKINGS (AUTHENTICATED + ATOMIC LOCK VERIFICATION)
+    // ==================================================
+    match /bookings/{bookingId} {
+      allow get: if isValidId(bookingId) && (isAdmin() || (isSignedIn() && existing().userId == request.auth.uid));
+      allow list: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isValidId(bookingId)
+        && isSignedIn()
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          (isValidTransactionBooking(incoming())
+            && incoming().status in ['PENDING', 'Pending', 'CONFIRMED']
+            && existsAfter(/databases/$(database)/documents/slotLocks/$(incoming().slotKey))
+            && getAfter(/databases/$(database)/documents/slotLocks/$(incoming().slotKey)).data.bookingId == bookingId
+            && getAfter(/databases/$(database)/documents/slotLocks/$(incoming().slotKey)).data.ownerUserId == request.auth.uid
+            && getAfter(/databases/$(database)/documents/slotLocks/$(incoming().slotKey)).data.status == 'LOCKED')
+          ||
+          (isValidLegacyBooking(incoming())
+            && incoming().status == 'Pending'
+            && existsAfter(/databases/$(database)/documents/slotLocks/$(incoming().slotKey)))
+        );
+      allow update: if isValidId(bookingId)
+        && (isValidTransactionBooking(incoming()) || isValidLegacyBooking(incoming()))
+        && (
+          isAdmin() ||
+          (isSignedIn()
+            && existing().userId == request.auth.uid
+            && incoming().userId == existing().userId
+            && incoming().createdAt == existing().createdAt
+            && incoming().updatedAt == request.time
+            && !(existing().status in ['Completed', 'Cancelled'])
+            && incoming().diff(existing()).affectedKeys().hasOnly(['rescheduleRequestedDate', 'rescheduleRequestedTime', 'cancellationReason', 'updatedAt']))
+        );
+      allow delete: if isAdmin();
+    }
+
+    // ==================================================
+    // NON-PII PUBLIC BOOKING STATUS LOOKUP
+    // ==================================================
+    match /bookingLookup/{bookingRef} {
+      allow get: if isValidId(bookingRef) && isValidBookingRef(bookingRef);
+      allow list: if isAdmin();
+      allow create: if isValidId(bookingRef)
+        && isSignedIn()
+        && isValidBookingLookup(incoming(), bookingRef)
+        && incoming().status == 'Pending'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(bookingRef) && isAdmin() && isValidBookingLookup(incoming(), bookingRef);
+      allow delete: if isAdmin();
+    }
+
+    // ==================================================
+    // PLATFORM CONFIGURATION, REVIEWS, CHAT & ENQUIRIES
+    // ==================================================
+    match /availabilitySettings/{docId} {
+      allow get: if isValidId(docId);
+      allow list: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /estimateConfig/{categoryId} {
+      allow get: if isValidId(categoryId);
+      allow list: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /reviews/{reviewId} {
+      allow get: if isValidId(reviewId) && (isAdmin() || existing().approved == true);
+      allow list: if isAdmin() || resource.data.approved == true;
+      allow create: if isValidId(reviewId)
+        && isVerifiedUser()
+        && isValidReview(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().approved == false
+        && incoming().verified == false
+        && incoming().createdAt == request.time;
+      allow update, delete: if isAdmin();
+    }
+
+    match /messages/{messageId} {
+      allow get: if isValidId(messageId) && (isAdmin() || (isSignedIn() && existing().userId == request.auth.uid));
+      allow list: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isValidId(messageId)
+        && isSignedIn()
+        && isValidMessage(incoming())
+        && incoming().createdAt == request.time
+        && (
+          (isAdmin() && incoming().senderRole == 'admin') ||
+          (incoming().userId == request.auth.uid && incoming().conversationId == request.auth.uid && incoming().senderRole == 'customer')
+        );
+      allow update: if isValidId(messageId) && isValidMessage(incoming()) && (
+        isAdmin() ||
+        (isSignedIn() && existing().userId == request.auth.uid
+          && incoming().diff(existing()).affectedKeys().hasOnly(['readByCustomer']))
+      );
+      allow delete: if isAdmin();
+    }
+
+    match /contactEnquiries/{enquiryId} {
+      allow get, list, update, delete: if isAdmin();
+      allow create: if isValidId(enquiryId)
+        && isValidEnquiry(incoming())
+        && incoming().createdAt == request.time;
+    }
+
+    match /emailLogs/{logId} {
+      allow get, list, update, delete: if isAdmin();
+      allow create: if isValidId(logId)
+        && isValidEmailLog(incoming())
+        && incoming().createdAt == request.time;
+    }
+
+    match /customTemplates/{templateId} {
+      allow get: if isValidId(templateId);
+      allow list: if true;
+      allow create, update, delete: if isAdmin() && isValidCustomTemplate(incoming());
+    }
+
+    match /appDevEnquiries/{enquiryId} {
+      allow get, list, update, delete: if isAdmin();
+      allow create: if isValidId(enquiryId)
+        && incoming().keys().hasAll(['name', 'email', 'appType', 'createdAt'])
+        && incoming().keys().hasOnly(['name', 'email', 'phone', 'appType', 'notes', 'createdAt'])
+        && isStr(incoming().name, 2, 120)
+        && isStr(incoming().email, 5, 160)
+        && (!('phone' in incoming()) || isStr(incoming().phone, 0, 30))
+        && isStr(incoming().appType, 2, 80)
+        && (!('notes' in incoming()) || isStr(incoming().notes, 0, 1000))
+        && incoming().createdAt == request.time;
+    }
+
+    match /siteSettings/{docId} {
+      allow get: if isValidId(docId);
+      allow list: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /counters/{counterId} {
+      allow get: if isValidId(counterId) && (isSignedIn() || isAdmin());
+      allow create: if isValidId(counterId)
+        && isSignedIn()
+        && incoming().keys().hasAll(['seq', 'updatedAt'])
+        && incoming().keys().hasOnly(['seq', 'updatedAt'])
+        && incoming().seq is int
+        && incoming().seq >= 1
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(counterId)
+        && isSignedIn()
+        && incoming().keys().hasAll(['seq', 'updatedAt'])
+        && incoming().keys().hasOnly(['seq', 'updatedAt'])
+        && incoming().seq is int
+        && incoming().seq >= 1
+        && incoming().updatedAt == request.time
+        && (
+          (('seq' in existing()) && existing().seq is number && incoming().seq >= int(existing().seq) + 1)
+          || (!('seq' in existing()) && incoming().seq >= 1)
+        );
+      allow list, delete: if isAdmin();
+    }
+
+    match /drafts/{userId} {
+      allow get: if isValidId(userId) && isSignedIn() && (request.auth.uid == userId || isAdmin());
+      allow create, update: if isValidId(userId) && isSignedIn() && request.auth.uid == userId
+        && incoming().keys().hasOnly(['draft', 'updatedAt'])
+        && incoming().draft is map
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(userId) && isSignedIn() && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+    }
+
+    // ==================================================
+    // MODULE P: USER NOTIFICATIONS, PREFERENCES & WEBSITES
+    // ==================================================
+    match /userNotifications/{notificationId} {
+      allow get: if isValidId(notificationId) && (isAdmin() || (isSignedIn() && existing().userId == request.auth.uid));
+      allow list: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isAdmin();
+      allow update: if isValidId(notificationId) && (
+        isAdmin() ||
+        (isSignedIn() && existing().userId == request.auth.uid
+          && incoming().diff(existing()).affectedKeys().hasOnly(['read']))
+      );
+      allow delete: if isValidId(notificationId) && (isAdmin() || (isSignedIn() && existing().userId == request.auth.uid));
+    }
+
+    match /notificationPreferences/{userId} {
+      allow get: if isValidId(userId) && isSignedIn() && (request.auth.uid == userId || isAdmin());
+      allow create, update: if isValidId(userId) && isSignedIn() && request.auth.uid == userId
+        && incoming().keys().hasOnly([
+          'bookingAlerts', 'websiteAlerts', 'messageAlerts',
+          'systemAlerts', 'emailAlerts', 'securityAlerts', 'accountAlerts', 'updatedAt'
+        ])
+        && incoming().securityAlerts == true
+        && incoming().accountAlerts == true;
+      allow list, delete: if isAdmin();
+    }
+
+    match /websiteProjects/{projectId} {
+      allow get: if isValidId(projectId) && (isAdmin() || (isSignedIn() && existing().userId == request.auth.uid));
+      allow list: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /adminSecurityEvents/{eventId} {
+      allow get, list: if isAdmin();
+      allow create, update, delete: if false;
+    }
+  }
+}

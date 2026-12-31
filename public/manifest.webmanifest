@@ -1,0 +1,17 @@
+{
+  "name": "NEXTRA AI — THE NEXT GENERATION",
+  "short_name": "NEXTRA AI",
+  "description": "Explore 250+ website designs, customize your build, chat with NEXTRA AI Assistant, and reserve your development slot with Kishan Kumar.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#050816",
+  "theme_color": "#0B1530",
+  "icons": [
+    {
+      "src": "/src/assets/images/nextra_lotus_logo_1798097966307.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    }
+  ]
+}
