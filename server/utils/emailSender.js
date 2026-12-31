@@ -1,6 +1,9 @@
-export const RESEND_SANDBOX_FROM = 'NEXTRA AI <onboarding@resend.dev>';
+export const BREVO_API_URL = 'https://api.brevo.com/v3/smtp/email';
+export const DEFAULT_BREVO_SMTP_HOST = 'smtp-relay.brevo.com';
+export const DEFAULT_BREVO_SMTP_PORT = 587;
+export const DEFAULT_MAIL_FROM_NAME = 'NEXTRA AI';
 
-const UNVERIFIED_FREE_MAIL_DOMAINS = new Set([
+const FREE_MAIL_DOMAINS = new Set([
   'gmail.com',
   'googlemail.com',
   'yahoo.com',
@@ -30,6 +33,19 @@ export function extractEmailAddress(raw) {
 }
 
 /**
+ * Extracts display name if present in "Display Name <user@example.com>".
+ */
+export function extractDisplayName(raw, fallback = DEFAULT_MAIL_FROM_NAME) {
+  const value = String(raw || '').trim();
+  const angled = /^(.*?)<([^<>]+)>$/.exec(value);
+  if (angled) {
+    const name = angled[1].trim().replace(/^["']+|["']+$/g, '').trim();
+    if (name) return name;
+  }
+  return String(fallback || DEFAULT_MAIL_FROM_NAME).trim() || DEFAULT_MAIL_FROM_NAME;
+}
+
+/**
  * Extracts the lowercase domain part from an email address or sender header.
  */
 export function extractEmailDomain(raw) {
@@ -40,94 +56,162 @@ export function extractEmailDomain(raw) {
 }
 
 /**
- * Returns true if the sender uses a public free-mail domain (e.g. gmail.com)
- * that cannot be domain-verified in Resend.
+ * Returns true if the sender uses a public consumer free-mail domain.
  */
 export function isFreeMailSender(raw) {
   const domain = extractEmailDomain(raw);
-  return Boolean(domain && UNVERIFIED_FREE_MAIL_DOMAINS.has(domain));
+  return Boolean(domain && FREE_MAIL_DOMAINS.has(domain));
 }
 
 /**
- * Returns true if EMAIL_FROM looks like a real custom domain (not empty,
- * not onboarding@resend.dev, and not a free-mail domain like gmail.com).
+ * Returns true if MAIL_FROM looks like a custom domain (not free-mail).
  */
 export function hasVerifiedStyleCustomDomain(rawFrom) {
   const address = extractEmailAddress(rawFrom);
   if (!address || !address.includes('@')) return false;
-  if (address === 'onboarding@resend.dev') return false;
-  if (isFreeMailSender(address)) return false;
-  return true;
+  return !isFreeMailSender(address);
 }
 
 /**
- * Resolves a safe Resend `from` header.
- * Resend rejects unverified consumer domains like `@gmail.com` with HTTP 403.
- * When `EMAIL_FROM` uses one, fall back to `NEXTRA AI <onboarding@resend.dev>`
- * and preserve the original address so callers can attach it as `reply_to`.
+ * Resolves sender details for Brevo API / SMTP.
+ * Uses verified MAIL_FROM (e.g. codewrites.kpdev@gmail.com) and MAIL_FROM_NAME.
  */
-export function resolveResendFrom(rawFrom) {
+export function resolveBrevoSender(rawFrom, rawName) {
   const trimmed = String(rawFrom || '').trim().replace(/^["']+|["']+$/g, '').trim();
-  if (!trimmed) {
-    return {
-      from: RESEND_SANDBOX_FROM,
-      fallbackUsed: false,
-      originalAddress: '',
-      reason: 'empty',
-    };
-  }
-
   const address = extractEmailAddress(trimmed);
+  const name = String(rawName || '').trim() || extractDisplayName(trimmed, DEFAULT_MAIL_FROM_NAME);
+
   if (!address || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) {
     return {
-      from: RESEND_SANDBOX_FROM,
-      fallbackUsed: true,
-      originalAddress: '',
-      reason: 'invalid-format',
-    };
-  }
-
-  if (isFreeMailSender(address)) {
-    return {
-      from: RESEND_SANDBOX_FROM,
-      fallbackUsed: true,
-      originalAddress: address,
-      reason: 'unverified-freemail-domain',
+      email: '',
+      name,
+      fromHeader: '',
+      valid: false,
+      reason: !trimmed ? 'empty' : 'invalid-format',
+      isFreeMail: false,
     };
   }
 
   return {
-    from: trimmed,
-    fallbackUsed: false,
-    originalAddress: address,
-    reason: 'custom-or-sandbox',
+    email: address,
+    name,
+    fromHeader: `${name} <${address}>`,
+    valid: true,
+    reason: isFreeMailSender(address) ? 'verified-freemail-sender' : 'custom-domain',
+    isFreeMail: isFreeMailSender(address),
   };
 }
 
 /**
- * Returns true if the configured SMTP host points to Resend's SMTP relay
- * (e.g. smtp.resend.com), which enforces the exact same domain verification rules
- * as Resend's HTTP API.
+ * Returns true if SMTP host points to Brevo's relay.
  */
-export function isResendSmtpHost(smtpHost) {
-  return String(smtpHost || '').trim().toLowerCase().includes('resend.com');
+export function isBrevoSmtpHost(smtpHost) {
+  return String(smtpHost || '').trim().toLowerCase().includes('brevo.com');
 }
 
 /**
- * Resolves a safe SMTP `from` header.
- * For non-Resend hosts (e.g. smtp.gmail.com), keeps EMAIL_FROM or SMTP_USER as-is.
- * For Resend SMTP (smtp.resend.com), applies the same free-mail fallback as Resend HTTP.
+ * Resolves a safe SMTP `from` header for Brevo or fallback SMTP providers.
  */
-export function resolveSmtpFrom(rawFrom, smtpUser, smtpHost) {
-  if (isResendSmtpHost(smtpHost)) {
-    return resolveResendFrom(rawFrom);
+export function resolveSmtpFrom(rawFrom, smtpUser, smtpHost, rawName) {
+  const sender = resolveBrevoSender(rawFrom || smtpUser, rawName);
+  if (sender.valid) {
+    return {
+      from: sender.fromHeader,
+      email: sender.email,
+      name: sender.name,
+      fallbackUsed: false,
+      originalAddress: sender.email,
+      reason: isBrevoSmtpHost(smtpHost) ? 'brevo-smtp' : 'smtp-host',
+    };
   }
-  const chosen = String(rawFrom || smtpUser || '').trim().replace(/^["']+|["']+$/g, '').trim();
+
+  const chosen = String(smtpUser || rawFrom || '').trim().replace(/^["']+|["']+$/g, '').trim();
   return {
     from: chosen,
-    fallbackUsed: false,
+    email: extractEmailAddress(chosen),
+    name: extractDisplayName(rawFrom, rawName),
+    fallbackUsed: true,
     originalAddress: '',
-    reason: 'smtp-host',
+    reason: 'missing-or-invalid-from',
   };
 }
 
+/**
+ * Sends transactional email via Brevo HTTPS API (preferred on Render free tier).
+ */
+export async function sendViaBrevoApi({ to, cc, bcc, replyTo, subject, html, text, env = process.env }) {
+  const apiKey = String(env.BREVO_API_KEY || '').trim();
+  const sender = resolveBrevoSender(env.MAIL_FROM, env.MAIL_FROM_NAME);
+
+  if (!apiKey) {
+    throw new Error('BREVO_API_KEY is missing');
+  }
+  if (!sender.valid) {
+    throw new Error(`Invalid MAIL_FROM (${sender.reason})`);
+  }
+
+  const toList = (Array.isArray(to) ? to : [to])
+    .map((addr) => extractEmailAddress(addr))
+    .filter(Boolean)
+    .map((email) => ({ email }));
+
+  if (!toList.length) {
+    throw new Error('Recipient email is missing');
+  }
+
+  const payload = {
+    sender: { name: sender.name, email: sender.email },
+    to: toList,
+    subject: String(subject || ''),
+    htmlContent: html || `<p>${String(text || '')}</p>`,
+  };
+
+  if (text) payload.textContent = String(text);
+
+  const ccList = (Array.isArray(cc) ? cc : cc ? [cc] : [])
+    .map((addr) => extractEmailAddress(addr))
+    .filter(Boolean)
+    .map((email) => ({ email }));
+  if (ccList.length) payload.cc = ccList;
+
+  const bccList = (Array.isArray(bcc) ? bcc : bcc ? [bcc] : [])
+    .map((addr) => extractEmailAddress(addr))
+    .filter(Boolean)
+    .map((email) => ({ email }));
+  if (bccList.length) payload.bcc = bccList;
+
+  const replyAddr = extractEmailAddress(replyTo);
+  if (replyAddr) payload.replyTo = { email: replyAddr };
+
+  const res = await fetch(BREVO_API_URL, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'api-key': apiKey,
+      accept: 'application/json',
+    },
+    body: JSON.stringify(payload),
+  });
+
+  if (!res.ok) {
+    const body = await res.text();
+    throw new Error(`Brevo API ${res.status}: ${body}`);
+  }
+
+  return res.json();
+}
+
+/**
+ * Main entry point: uses Brevo API when BREVO_API_KEY is present,
+ * otherwise falls back to an injected/provided SMTP sender function.
+ */
+export async function sendBookingEmail(options, smtpFallbackFn) {
+  const env = options?.env || process.env;
+  if (String(env.BREVO_API_KEY || '').trim()) {
+    return sendViaBrevoApi({ ...options, env });
+  }
+  if (typeof smtpFallbackFn === 'function') {
+    return smtpFallbackFn(options);
+  }
+  throw new Error('BREVO_API_KEY not set and no SMTP fallback provided');
+}
