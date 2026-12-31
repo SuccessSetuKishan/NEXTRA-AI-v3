@@ -87,7 +87,7 @@ export function isBrevoSmtpHost(smtpHost) {
   return String(smtpHost || '').trim().toLowerCase().includes('brevo.com');
 }
 
-export function isBrevoSmtpHost(smtpHost) {
+export function isResendSmtpHost(smtpHost) {
   return String(smtpHost || '').trim().toLowerCase().includes('resend.com');
 }
 
